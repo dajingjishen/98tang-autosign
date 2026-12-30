@@ -132,8 +132,15 @@ jobs:
         echo "🔗 目标网站: $BASE_URL"
         echo ""
         
+        set -o pipefail
         rc=0
-        python main.py || rc=$?
+        python main.py 2>&1 | tee /tmp/autosign_console.log || rc=$?
+        {
+          echo "### 签到执行摘要 (exit code: $rc)"
+          echo '```text'
+          tail -n 100 /tmp/autosign_console.log | sed -E 's/(password|passwd|pwd|token|cookie|authorization)[=: ]+[^[:space:],;"]+/\1=***/gi'
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
         case "$rc" in
           0) echo "result=completed" >> "$GITHUB_OUTPUT" ;;
           3) echo "result=manual" >> "$GITHUB_OUTPUT" ;;
@@ -282,8 +289,15 @@ jobs:
         echo "🔗 目标网站: $BASE_URL"
         echo ""
         
+        set -o pipefail
         rc=0
-        python main.py || rc=$?
+        python main.py 2>&1 | tee /tmp/autosign_console.log || rc=$?
+        {
+          echo "### 签到执行摘要 (exit code: $rc)"
+          echo '```text'
+          tail -n 100 /tmp/autosign_console.log | sed -E 's/(password|passwd|pwd|token|cookie|authorization)[=: ]+[^[:space:],;"]+/\1=***/gi'
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
         case "$rc" in
           0) echo "result=completed" >> "$GITHUB_OUTPUT" ;;
           3) echo "result=manual" >> "$GITHUB_OUTPUT" ;;
