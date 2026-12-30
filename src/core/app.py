@@ -411,6 +411,9 @@ class AutoSignApp:
                     return True
                 else:
                     if self.signin_manager.login_blocked:
+                        if self.signin_manager.manual_required:
+                            self.manual_required = True
+                            self.logger.warning("需人工完成图形验证，本次未签到")
                         return False
                     retry_count = self.retry_manager.get_retry_count(operation)
                     remaining = self.retry_manager.get_remaining_retries(operation)

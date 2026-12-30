@@ -176,6 +176,9 @@ class SignInManager:
                 "用户名或密码错误",
                 "账号已被禁用",
                 "验证码错误",
+                "图形验证未完成或已过期",
+                "图形验证组件加载失败",
+                "验证码组件加载失败",
                 "安全提问答案错误",
                 "登录失败",
                 "请重新登录",
@@ -188,7 +191,7 @@ class SignInManager:
             # 检查弹窗中的错误消息
             error_selectors = [
                 "#ntcwin .pc_inner i",  # 错误弹窗
-                "#returnmessage_Luu4S",  # 登录返回消息
+                "[id^='returnmessage']",  # 登录返回消息（loginhash 每次随机）
                 ".alert_error",  # 错误提示
                 ".error",  # 通用错误
             ]
@@ -328,6 +331,22 @@ class SignInManager:
         self.login_blocked = True
         self.logger.error(reason)
         return True
+
+    def _captcha_visible(self) -> bool:
+        """检测登录所需的交互式图形验证（点选/滑块/旋转）。"""
+        try:
+            if self.driver.find_elements(
+                "css selector",
+                ".site-captcha, [aria-label='图形验证'], [role='dialog'][aria-label='图形验证']",
+            ):
+                return True
+            return self.driver.execute_script(
+                "return !!(document.body && ("
+                "document.body.innerText.includes('图形验证未完成或已过期') || "
+                "document.body.innerText.includes('验证码加载中')))"
+            ) is True
+        except Exception:
+            return False
 
     def _confirm_visit(self) -> bool:
         """只处理同站首次访问时的中英文入口确认按钮。"""
@@ -469,6 +488,13 @@ class SignInManager:
                 TimingManager.PAGE_LOAD_DELAY, "complex", self.logger
             )
 
+            # 论坛登录强制要求交互式图形验证，无头浏览器无法自动完成
+            if self._captcha_visible():
+                self.manual_required = True
+                self.login_blocked = True
+                self.logger.warning("论坛要求人工完成图形验证，无法自动登录，已停止重试")
+                return False
+
             # 验证登录结果
             self.logger.debug("验证登录结果")
             login_result = self.check_login_status()
@@ -478,6 +504,11 @@ class SignInManager:
             else:
                 # 检查是否是账号锁定
                 error_message = self.check_login_error_message()
+                if error_message and "图形验证" in error_message:
+                    self.manual_required = True
+                    self.login_blocked = True
+                    self.logger.warning("登录被图形验证拦截，需人工完成，已停止重试")
+                    return False
                 if error_message and "密码错误次数过多" in error_message:
                     self.logger.error(f"账号被锁定: {error_message}")
                     # 如果是账号锁定，不要继续重试，直接返回失败

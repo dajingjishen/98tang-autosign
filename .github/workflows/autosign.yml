@@ -151,12 +151,12 @@ jobs:
           *) exit "$rc" ;;
         esac
 
-    - name: 需人工完成滑块拼图，本次未签到
+    - name: 需人工完成图形验证，本次未签到
       if: steps.autosign.outputs.result == 'manual'
       run: |
-        echo "::warning::需要人工完成滑块拼图，本次未签到"
+        echo "::warning::论坛要求人工完成图形验证（点选/滑块/旋转），本次未签到"
         echo "### 本次未签到" >> "$GITHUB_STEP_SUMMARY"
-        echo "已登录。论坛要求人工拖动滑块，请在自己的浏览器中打开论坛签到页完成验证。" >> "$GITHUB_STEP_SUMMARY"
+        echo "论坛登录要求人工图形验证，请在自己的浏览器中打开论坛完成一次登录与签到。" >> "$GITHUB_STEP_SUMMARY"
         
     - name: 上传日志和调试文件
       if: always()
@@ -312,12 +312,12 @@ jobs:
           *) exit "$rc" ;;
         esac
 
-    - name: 需人工完成滑块拼图，本次未签到
+    - name: 需人工完成图形验证，本次未签到
       if: steps.autosign.outputs.result == 'manual'
       run: |
-        echo "::warning::需要人工完成滑块拼图，本次未签到"
+        echo "::warning::论坛要求人工完成图形验证（点选/滑块/旋转），本次未签到"
         echo "### 本次未签到" >> "$GITHUB_STEP_SUMMARY"
-        echo "已登录。论坛要求人工拖动滑块，请在自己的浏览器中打开论坛签到页完成验证。" >> "$GITHUB_STEP_SUMMARY"
+        echo "论坛登录要求人工图形验证，请在自己的浏览器中打开论坛完成一次登录与签到。" >> "$GITHUB_STEP_SUMMARY"
         
     - name: 上传日志和调试文件
       if: always()
