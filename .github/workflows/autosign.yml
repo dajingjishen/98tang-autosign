@@ -141,6 +141,10 @@ jobs:
           tail -n 100 /tmp/autosign_console.log | sed -E 's/(password|passwd|pwd|token|cookie|authorization)[=: ]+[^[:space:],;"]+/\1=***/gi'
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
+        grep -E 'ERROR|WARNING|错误|失败|未找到|异常|Traceback|拦截|停止|验证|确认访问' /tmp/autosign_console.log | tail -n 8 | while IFS= read -r line; do
+          line=$(printf '%s' "$line" | sed -E 's/(password|passwd|pwd|token|cookie|authorization)[=: ]+[^[:space:],;"]+/\1=***/gi' | sed 's/%/%25/g; s/\r/%0D/g')
+          echo "::error::$line"
+        done
         case "$rc" in
           0) echo "result=completed" >> "$GITHUB_OUTPUT" ;;
           3) echo "result=manual" >> "$GITHUB_OUTPUT" ;;
@@ -298,6 +302,10 @@ jobs:
           tail -n 100 /tmp/autosign_console.log | sed -E 's/(password|passwd|pwd|token|cookie|authorization)[=: ]+[^[:space:],;"]+/\1=***/gi'
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
+        grep -E 'ERROR|WARNING|错误|失败|未找到|异常|Traceback|拦截|停止|验证|确认访问' /tmp/autosign_console.log | tail -n 8 | while IFS= read -r line; do
+          line=$(printf '%s' "$line" | sed -E 's/(password|passwd|pwd|token|cookie|authorization)[=: ]+[^[:space:],;"]+/\1=***/gi' | sed 's/%/%25/g; s/\r/%0D/g')
+          echo "::error::$line"
+        done
         case "$rc" in
           0) echo "result=completed" >> "$GITHUB_OUTPUT" ;;
           3) echo "result=manual" >> "$GITHUB_OUTPUT" ;;
