@@ -41,7 +41,7 @@ def cleanup_handler():
     global _app_instance
     if _app_instance:
         try:
-            print("\n\ud83e\uddf9 正在清理资源...")
+            print("\n正在清理资源...")
             _app_instance._cleanup()
             print("✅ 资源清理完成")
         except Exception as e:
@@ -50,7 +50,7 @@ def cleanup_handler():
 
 def signal_handler(signum, frame):
     """信号处理器"""
-    print(f"\n\ud83d\udea8 接收到信号 {signum}，正在安全退出...")
+    print(f"\n接收到信号 {signum}，正在安全退出...")
     cleanup_handler()
     sys.exit(128 + signum)
 
@@ -129,6 +129,12 @@ def main():
             # 清理全局引用
             _app_instance = None
             return 0
+        elif app.manual_required and all(
+            result.success for result in app.task_results if result.task_type != "signin"
+        ):
+            print("⚠️ 需要人工验证，本次未签到")
+            _app_instance = None
+            return 3
         else:
             print("❌ 程序执行失败")
             # 清理全局引用

@@ -73,6 +73,7 @@ class AutoSignApp:
         # 执行摘要数据
         self.execution_start_time: Optional[str] = None
         self.task_results: list = []
+        self.manual_required = False
 
         # 应用全局延迟倍数
         timing_config = self.config_manager.get_timing_config()
@@ -409,6 +410,8 @@ class AutoSignApp:
                     self.retry_manager.reset(operation)
                     return True
                 else:
+                    if self.signin_manager.login_blocked:
+                        return False
                     retry_count = self.retry_manager.get_retry_count(operation)
                     remaining = self.retry_manager.get_remaining_retries(operation)
                     self.logger.warning(
@@ -438,6 +441,11 @@ class AutoSignApp:
 
     def _perform_humanlike_activities(self) -> None:
         """执行拟人化活动"""
+        # 推送修复时只检查签到，避免每次提交都在论坛回帖。
+        if os.getenv("GITHUB_EVENT_NAME") == "push":
+            self.logger.info("代码推送测试：跳过浏览和回帖")
+            return
+
         # 检查两个拟人化功能是否都禁用
         enable_reply = self.config_manager.get("enable_reply", True)
         enable_browsing = self.config_manager.get("enable_random_browsing", True)
@@ -500,6 +508,10 @@ class AutoSignApp:
                 self._record_task_result("signin", True, "签到执行成功")
                 return True
             else:
+                if self.signin_manager.manual_required:
+                    self.manual_required = True
+                    self._record_task_result("signin", False, "需人工完成滑块拼图，未签到")
+                    return False
                 error_msg = "签到失败"
                 self.logger.error(error_msg)
                 self._record_task_result("signin", False, "签到执行失败")
@@ -577,6 +589,8 @@ class AutoSignApp:
                 # 步骤5: 签到
                 self.logger.debug("步骤5: 执行签到流程")
                 if not self._perform_signin():
+                    if self.manual_required:
+                        return False
                     # 从任务结果中获取更详细的错误信息
                     signin_result = next(
                         (r for r in self.task_results if r.task_type == "signin"), None
@@ -608,6 +622,8 @@ class AutoSignApp:
                 if execution_success:
                     # 发送成功摘要
                     self._send_execution_summary(True)
+                elif self.manual_required:
+                    self._send_execution_summary(False)
                 else:
                     # 发送失败摘要和错误通知
                     self._send_execution_summary(False)
@@ -620,7 +636,6 @@ class AutoSignApp:
         """输出调试信息"""
         self.logger.debug("运行配置信息:")
         self.logger.debug(f"  - 基础URL: {self.config_manager.get('base_url')}")
-        self.logger.debug(f"  - 用户名: {self.config_manager.get('username')}")
         self.logger.debug(f"  - 无头模式: {self.config_manager.get('headless')}")
         self.logger.debug(
             f"  - 签到功能: {'启用' if self.config_manager.get('enable_checkin') else '禁用'}"
